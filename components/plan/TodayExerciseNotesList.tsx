@@ -1,4 +1,4 @@
-import { getExerciseRecord } from "@/lib/db/workouts";
+import { getExerciseRecord, getLastExerciseSet } from "@/lib/db/workouts";
 import { MUSCLE_GROUPS, MUSCLE_GROUP_LABELS, type MuscleGroup } from "@/lib/constants/exercises";
 import type { PlanExercise } from "@/lib/utils/cycle";
 import { TodayExerciseGroups, type TodayExerciseGroup } from "@/components/plan/TodayExerciseGroups";
@@ -22,10 +22,16 @@ export async function TodayExerciseNotesList({
   if (exercises.length === 0) return null;
 
   const records = await Promise.all(exercises.map((exercise) => getExerciseRecord(exercise.exerciseId)));
+  // "last: 80 × 8"-Hinweis: der zuletzt protokollierte Satz aus der Historie,
+  // nicht aus der Vorlage und ohne den heutigen Tag – siehe getLastExerciseSet.
+  const lastSets = await Promise.all(
+    exercises.map((exercise) => getLastExerciseSet(exercise.exerciseId, workoutDate)),
+  );
 
   const byGroup = new Map<MuscleGroup, TodayExerciseGroup["exercises"]>();
   exercises.forEach((exercise, i) => {
     const record = records[i] ?? null;
+    const lastSet = lastSets[i] ?? null;
     const group = (MUSCLE_GROUPS as readonly string[]).includes(exercise.primaryMuscleGroup)
       ? (exercise.primaryMuscleGroup as MuscleGroup)
       : "other";
@@ -36,6 +42,8 @@ export async function TodayExerciseNotesList({
       exerciseName: exercise.exerciseName,
       weightKg: record?.weight_kg ?? null,
       reps: record?.reps ?? null,
+      lastWeightKg: lastSet?.weight_kg ?? null,
+      lastReps: lastSet?.reps ?? null,
     });
     byGroup.set(group, entries);
   });

@@ -12,6 +12,8 @@ export type TodayExerciseGroup = {
     exerciseName: string;
     weightKg: number | null;
     reps: number | null;
+    lastWeightKg: number | null;
+    lastReps: number | null;
   }[];
 };
 
@@ -36,6 +38,14 @@ export function TodayExerciseGroups({
               <ListItem
                 key={exercise.id}
                 title={<span className="truncate font-medium">{exercise.exerciseName}</span>}
+                subtitle={
+                  // Kein Hinweis ohne vorherigen Satz, statt "last: – × –".
+                  exercise.lastWeightKg !== null && exercise.lastReps !== null ? (
+                    <span className="text-xs text-neutral-400">
+                      last: {exercise.lastWeightKg} × {exercise.lastReps}
+                    </span>
+                  ) : undefined
+                }
                 after={
                   <RecordField
                     exerciseId={exercise.exerciseId}

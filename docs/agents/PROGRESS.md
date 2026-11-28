@@ -17,7 +17,7 @@ Task format (one line each, keep it short):
 ## Tasks
 
 - [x] T1 Autosave writes each saved value as a dated set (one workout per day) | files: actions/, lib/db/, lib/validation/ | accept: editing weight×reps on home and blurring persists a workout_set dated today; the same exercise edited twice the same day reuses one workout row; never deletes prior history
-- [ ] T2 Last-time hint on each home row | files: app/page.tsx, components/workout/, lib/db/ | accept: each exercise row shows the most recent previous set as "last: 80 × 8"; rows with no prior set show nothing; value comes from history, not the active plan
+- [x] T2 Last-time hint on each home row | files: app/page.tsx, components/workout/, lib/db/ | accept: each exercise row shows the most recent previous set as "last: 80 × 8"; rows with no prior set show nothing; value comes from history, not the active plan
 - [ ] T3 Add a set inline on home (multiple sets per exercise) | files: app/page.tsx, components/workout/, actions/ | accept: a Notes-style inline "add set" control adds another editable weight×reps row under an exercise with no sheet/modal; the new set autosaves on blur into today's workout
 - [ ] T4 Add/remove an exercise for today inline | files: app/page.tsx, components/workout/, actions/ | accept: can add an exercise to today's list and remove one inline (no sheet); removing today's entry does not delete historical sets; added exercise appears grouped by muscle group
 - [ ] T5 Rest-day empty state on home | files: app/page.tsx, components/workout/ | accept: when the active plan has no exercises for today, home shows only a calm "Rest day" empty state, nothing else; a training day still shows the list
@@ -27,4 +27,5 @@ Task format (one line each, keep it short):
 
 ## Log
 <!-- one line per /build run: YYYY-MM-DD | task | PASS/FAIL/BLOCKED | commit -->
-2026-11-28 | T1 Autosave writes each saved value as a dated set | PASS | (already in c5e7493)
+2026-11-28 | T1 Autosave writes each saved value as a dated set | PASS | 92e57c1 (already in c5e7493)
+2026-11-28 | T2 Last-time hint on each home row | PASS | 7f615f0

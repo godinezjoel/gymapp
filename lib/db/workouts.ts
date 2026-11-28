@@ -133,6 +133,45 @@ export async function getExerciseRecord(exerciseId: string): Promise<ExerciseRec
   return data;
 }
 
+export type LastExerciseSet = Pick<WorkoutSet, "reps" | "weight_kg">;
+
+/**
+ * Letzter erfasster Satz einer Übung vor `beforeDate` – Datenquelle des
+ * "last: 80 × 8"-Hinweises auf der Startseite. Bewusst aus der Historie
+ * (workout_sets) statt aus personal_records (Bestwert) oder der aktiven
+ * Vorlage: der Hinweis soll den zuletzt eingetragenen Wert zeigen, nicht den
+ * Rekord. `beforeDate` schließt den aktuellen Tag aus, damit ein gerade erst
+ * auf der Startseite gespeicherter Wert von heute nicht als "letztes Mal"
+ * erscheint.
+ */
+export async function getLastExerciseSet(
+  exerciseId: string,
+  beforeDate: string,
+): Promise<LastExerciseSet | null> {
+  const { data, error } = await supabaseAdmin
+    .from("workouts")
+    .select("workout_exercises!inner(workout_sets(reps, weight_kg, set_number))")
+    .eq("workout_exercises.exercise_id", exerciseId)
+    .lt("workout_date", beforeDate)
+    .order("workout_date", { ascending: false })
+    .order("started_at", { ascending: false })
+    .limit(1);
+
+  if (error) {
+    throw dbError("Last set could not be loaded", error);
+  }
+
+  type Row = { workout_exercises: { workout_sets: Pick<WorkoutSet, "reps" | "weight_kg" | "set_number">[] }[] };
+  const row = (data as unknown as Row[] | null)?.[0];
+  const sets = row?.workout_exercises.flatMap((workoutExercise) => workoutExercise.workout_sets) ?? [];
+  if (sets.length === 0) return null;
+
+  // Letzter eingetragener Satz der Einheit (höchste Satznummer), nicht der
+  // schwerste – entspricht dem, was zuletzt tatsächlich protokolliert wurde.
+  const lastSet = sets.reduce((best, set) => (set.set_number > best.set_number ? set : best));
+  return { reps: lastSet.reps, weight_kg: lastSet.weight_kg };
+}
+
 /**
  * Rekordfeld auf der Startseite schreiben: legt bei Bedarf das heutige
  * Workout und den Übungseintrag an und trägt den einen Satz ein (RPC
