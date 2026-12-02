@@ -356,6 +356,70 @@ export async function listExerciseRecords(): Promise<ExerciseRecordEntry[]> {
   return data ?? [];
 }
 
+export type WeeklySummary = { sessions: number; volumeKg: number; prCount: number };
+
+type WeeklySetRow = { weight_kg: number | null; reps: number | null; is_completed: boolean };
+type WeeklyWorkoutRow = { id: string; workout_exercises: { workout_sets: WeeklySetRow[] }[] };
+
+/**
+ * Wochenkennzahlen für die Analytics-Seite (T8): Einheiten, bewegtes Gewicht
+ * und Rekorde im Bereich [fromDate, toDateExclusive) – ausschließlich aus
+ * gespeicherten Sätzen/Rekorden, nicht aus dem aktiven Plan.
+ *
+ * Das Volumen zählt nur abgeschlossene Sätze mit Gewicht und Wdh. und bewusst
+ * ohne Calisthenics-Körpergewichtsanteil (wie bei totalVolumeKg je Übung) –
+ * für eine grobe Wochenkennzahl über alle Übungen hinweg reicht Gewicht × Wdh.
+ * Rekorde zählen über `personal_records.completed_at`: ein Satz, der aktuell
+ * der Bestwert einer Übung ist und diese Woche geloggt wurde.
+ */
+export async function getWeeklySummary(
+  fromDate: string,
+  toDateExclusive: string,
+): Promise<WeeklySummary> {
+  const { data: workouts, error: workoutsError } = await supabaseAdmin
+    .from("workouts")
+    .select("id, workout_exercises(workout_sets(weight_kg, reps, is_completed))")
+    .gte("workout_date", fromDate)
+    .lt("workout_date", toDateExclusive);
+
+  if (workoutsError) {
+    throw dbError("Weekly summary could not be loaded", workoutsError);
+  }
+
+  const rows = (workouts ?? []) as WeeklyWorkoutRow[];
+  const sessions = rows.length;
+  const volumeKg = rows.reduce(
+    (sum, workout) =>
+      sum +
+      workout.workout_exercises.reduce(
+        (exerciseSum, exercise) =>
+          exerciseSum +
+          exercise.workout_sets.reduce(
+            (setSum, set) =>
+              setSum +
+              (set.is_completed && set.weight_kg !== null && set.reps !== null
+                ? set.weight_kg * set.reps
+                : 0),
+            0,
+          ),
+        0,
+      ),
+    0,
+  );
+
+  const { count: prCount, error: prError } = await supabaseAdmin
+    .from("personal_records")
+    .select("exercise_id", { count: "exact", head: true })
+    .gte("completed_at", fromDate)
+    .lt("completed_at", toDateExclusive);
+
+  if (prError) {
+    throw dbError("Weekly records could not be loaded", prError);
+  }
+
+  return { sessions, volumeKg, prCount: prCount ?? 0 };
+}
+
 export type ExerciseHistorySet = Pick<WorkoutSet, "id" | "reps" | "weight_kg" | "set_number">;
 export type ExerciseHistoryWorkout = Pick<Workout, "id" | "workout_date" | "started_at"> & {
   sets: ExerciseHistorySet[];

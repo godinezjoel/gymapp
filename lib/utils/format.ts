@@ -46,6 +46,15 @@ export function formatKg(value: number): string {
   return oneDecimalFormatter.format(value);
 }
 
+// Wochenvolumen liegt leicht im vierstelligen Bereich (kg × Wdh. summiert) –
+// Nachkommastellen wären dort nur Rauschen, Tausendertrennung hilft der
+// Lesbarkeit.
+const integerFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+
+export function formatVolumeKg(value: number): string {
+  return integerFormatter.format(Math.round(value));
+}
+
 // Taille-zu-Größe liegt um 0,5 – bei nur einer Nachkommastelle wären sinnvolle
 // Veränderungen darin nicht mehr sichtbar.
 const twoDecimalFormatter = new Intl.NumberFormat("en-US", {

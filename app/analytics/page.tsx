@@ -4,11 +4,12 @@ import { listWeightLogs } from "@/lib/db/weightLogs";
 import { listMeasurements } from "@/lib/db/measurements";
 import {
   countWorkouts,
+  getWeeklySummary,
   listExerciseRecords,
   listWorkoutDatesSince,
   listWorkoutsInRange,
 } from "@/lib/db/workouts";
-import { addDays, todayInAppTimeZone } from "@/lib/utils/date";
+import { addDays, todayInAppTimeZone, weekdayIndex } from "@/lib/utils/date";
 import { earliestEntryDate, weeklyWorkoutDays } from "@/lib/utils/analytics";
 import { formatPercent, formatSigned } from "@/lib/utils/format";
 import { isValidMonthKey, monthGridRange, monthKeyOf } from "@/lib/utils/calendar";
@@ -24,6 +25,7 @@ import { WeightMetricCard } from "@/components/weight/WeightMetricCard";
 import { WeightHistoryList } from "@/components/weight/WeightHistoryList";
 import { BodyFatChartLazy } from "@/components/measurements/BodyFatChartLazy";
 import { MeasurementHistoryList } from "@/components/measurements/MeasurementHistoryList";
+import { WeeklySummaryCard } from "@/components/analytics/WeeklySummaryCard";
 import { StreakCard } from "@/components/workout/StreakCard";
 import { WorkoutCalendar } from "@/components/workout/WorkoutCalendar";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -57,17 +59,23 @@ export default async function AnalyticsPage({
   // statt zu werfen – der Parameter kommt aus der URL und ist damit beliebig.
   const monthKey = isValidMonthKey(searchParams.month) ? searchParams.month : monthKeyOf(today);
 
-  // Sechs unabhängige Abfragen – parallel statt nacheinander, sonst summierten
+  // Laufende Kalenderwoche (Mo–heute) für die Wochenzusammenfassung –
+  // halboffenes Intervall, damit der heutige Tag per `lt` statt `lte` auf dem
+  // timestamptz-Feld completed_at mit eingeschlossen ist.
+  const weekStart = addDays(today, -weekdayIndex(today));
+  const weekEndExclusive = addDays(today, 1);
+
+  // Sieben unabhängige Abfragen – parallel statt nacheinander, sonst summierten
   // sich die Latenzen zur Ladezeit der Seite.
-  const [weightLogs, measurements, workoutDates, workoutCount, exerciseRecords] = await Promise.all(
-    [
+  const [weightLogs, measurements, workoutDates, workoutCount, exerciseRecords, weeklySummary] =
+    await Promise.all([
       listWeightLogs(),
       listMeasurements(),
       listWorkoutDatesSince(addDays(today, -HISTORY_DAYS)),
       countWorkouts(),
       listExerciseRecords(),
-    ],
-  );
+      getWeeklySummary(weekStart, weekEndExclusive),
+    ]);
 
   const streak = calculateStreak(workoutDates, today);
   const daysThisWeek = daysTrainedThisWeek(workoutDates, today);
@@ -114,6 +122,8 @@ export default async function AnalyticsPage({
       />
 
       <StreakCard streak={streak} daysThisWeek={daysThisWeek} />
+
+      <WeeklySummaryCard summary={weeklySummary} />
 
       <Suspense
         fallback={

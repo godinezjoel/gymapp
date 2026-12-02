@@ -23,7 +23,7 @@ Task format (one line each, keep it short):
 - [x] T5 Rest-day empty state on home | files: app/page.tsx, components/workout/ | accept: when the active plan has no exercises for today, home shows only a calm "Rest day" empty state, nothing else; a training day still shows the list
 - [x] T6 Exercise detail page | files: app/, components/workout/, lib/db/, lib/utils/ | accept: tapping an exercise name opens a detail view with history list, line chart of top weight over time, best set, estimated 1RM, and total volume; computed from stored sets only
 - [x] T7 Analytics shows streak + calendar | files: app/analytics/page.tsx, components/analytics/ | accept: the analytics page renders the existing streak (lib/utils/streak.ts) and WorkoutCalendar; home remains free of both
-- [ ] T8 Analytics weekly summary | files: app/analytics/page.tsx, components/analytics/, lib/db/ | accept: analytics shows sessions this week, total volume this week, and number of PRs; values computed from stored sets/records
+- [x] T8 Analytics weekly summary | files: app/analytics/page.tsx, components/analytics/, lib/db/ | accept: analytics shows sessions this week, total volume this week, and number of PRs; values computed from stored sets/records
 
 ## Log
 <!-- one line per /build run: YYYY-MM-DD | task | PASS/FAIL/BLOCKED | commit -->
@@ -34,3 +34,4 @@ Task format (one line each, keep it short):
 2026-12-02 | T5 Rest-day empty state on home | PASS | 0d6229a
 2026-12-02 | T6 Exercise detail page | PASS | f9b63a4
 2026-12-02 | T7 Analytics shows streak + calendar | PASS | 3718b1a
+2026-12-02 | T8 Analytics weekly summary | PASS | PENDING
