@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { cycleIndexFor, type WorkoutPlan } from "@/lib/utils/cycle";
-import { StartWorkoutButton } from "@/components/workout/StartWorkoutButton";
 import { TodayExerciseNotesList } from "@/components/plan/TodayExerciseNotesList";
 
 // Server-Komponente: reine Anzeige, plus die Rekord-Abfragen in
@@ -28,14 +27,12 @@ export async function TodayWorkoutCard({ plan, today }: { plan: WorkoutPlan | nu
   const day = plan.days[index];
   if (!day) return null;
 
-  if (day.isRest) {
+  // T5: Ruhetag ohne Übungen für heute – ruhiger Leerzustand, sonst nichts auf
+  // der Seite (siehe SPEC: "Rest day: calm empty state, nothing else").
+  if (day.isRest || day.exercises.length === 0) {
     return (
-      <section>
-        <h2 className="text-4xl font-semibold tracking-tight">{day.label}</h2>
-        <p className="mt-2 text-sm text-neutral-500">Rest day — no session scheduled today.</p>
-        <StartWorkoutButton className="mt-4 inline-flex min-h-11 items-center rounded-lg text-sm text-neutral-500 underline underline-offset-2 transition-colors hover:text-neutral-900">
-          Log a workout anyway
-        </StartWorkoutButton>
+      <section className="flex min-h-[208px] flex-col items-center justify-center text-center">
+        <p className="text-2xl font-medium tracking-tight text-neutral-400">Rest day</p>
       </section>
     );
   }
