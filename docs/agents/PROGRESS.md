@@ -34,4 +34,4 @@ Task format (one line each, keep it short):
 2026-12-02 | T5 Rest-day empty state on home | PASS | 0d6229a
 2026-12-02 | T6 Exercise detail page | PASS | f9b63a4
 2026-12-02 | T7 Analytics shows streak + calendar | PASS | 3718b1a
-2026-12-02 | T8 Analytics weekly summary | PASS | PENDING
+2026-12-02 | T8 Analytics weekly summary | PASS | 7f027fd
