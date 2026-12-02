@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, Loader2, Plus, Search } from "lucide-react";
+import { Check, Plus, Search } from "lucide-react";
+import { Chip, Preloader, Toggle } from "konsta/react";
 import { loadExerciseSelectorDataAction, createExerciseAction } from "@/actions/exercises";
 import type { ExerciseCatalogEntry, LastPerformance } from "@/lib/db/exercises";
 import {
@@ -15,10 +16,32 @@ import {
 import { formatKg, formatShortDate } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
 
-const CHIP_CLASS =
-  "shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors";
-const CHIP_ACTIVE = "border-neutral-900 bg-neutral-900 text-white";
-const CHIP_INACTIVE = "border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400";
+// Aktiv: gefüllte schwarze Pille (Konstas Chip-Standardfüllung ist ein
+// helles Grau) – passt zum bisherigen Filter-Look. Inaktiv: Konstas
+// outline-Variante unverändert.
+const CHIP_ACTIVE_COLORS = { fillBgIos: "bg-neutral-900", fillTextIos: "text-white" };
+
+function FilterChip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <Chip
+      component="button"
+      onClick={onClick}
+      outline={!active}
+      colors={active ? CHIP_ACTIVE_COLORS : undefined}
+      className="shrink-0 whitespace-nowrap"
+    >
+      {children}
+    </Chip>
+  );
+}
 
 /**
  * Übungsauswahl: Suche + Filter über den ganzen Katalog auf einmal (siehe
@@ -56,7 +79,7 @@ export function ExerciseSelectorSheet({
         setLastPerformances(new Map(loadedLast));
       })
       .catch(() => {
-        if (!cancelled) setLoadError("Übungskatalog konnte nicht geladen werden.");
+        if (!cancelled) setLoadError("Exercise catalog could not be loaded.");
       });
     return () => {
       cancelled = true;
@@ -106,71 +129,60 @@ export function ExerciseSelectorSheet({
           size={16}
           strokeWidth={1.75}
           aria-hidden
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+          className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-neutral-400"
         />
         <input
           type="text"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Übung suchen…"
+          placeholder="Search exercises…"
           autoFocus
-          className="min-h-11 w-full rounded-lg border border-neutral-200 pl-9 pr-3 text-base focus:border-neutral-400 focus:outline-none"
+          className="min-h-11 w-full rounded-lg border border-neutral-200 pr-3 pl-9 text-base focus:border-neutral-400 focus:outline-none"
         />
       </div>
 
       <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-        <button
-          type="button"
-          onClick={() => setMuscleFilter("all")}
-          className={cn(CHIP_CLASS, muscleFilter === "all" ? CHIP_ACTIVE : CHIP_INACTIVE)}
-        >
-          Alle Muskeln
-        </button>
+        <FilterChip active={muscleFilter === "all"} onClick={() => setMuscleFilter("all")}>
+          All muscles
+        </FilterChip>
         {MUSCLE_GROUPS.map((group) => (
-          <button
+          <FilterChip
             key={group}
-            type="button"
+            active={muscleFilter === group}
             onClick={() => setMuscleFilter(muscleFilter === group ? "all" : group)}
-            className={cn(CHIP_CLASS, muscleFilter === group ? CHIP_ACTIVE : CHIP_INACTIVE)}
           >
             {MUSCLE_GROUP_LABELS[group]}
-          </button>
+          </FilterChip>
         ))}
       </div>
 
       <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-        <button
-          type="button"
-          onClick={() => setCategoryFilter("all")}
-          className={cn(CHIP_CLASS, categoryFilter === "all" ? CHIP_ACTIVE : CHIP_INACTIVE)}
-        >
-          Alle Geräte
-        </button>
+        <FilterChip active={categoryFilter === "all"} onClick={() => setCategoryFilter("all")}>
+          All equipment
+        </FilterChip>
         {EXERCISE_CATEGORIES.map((category) => (
-          <button
+          <FilterChip
             key={category}
-            type="button"
+            active={categoryFilter === category}
             onClick={() => setCategoryFilter(categoryFilter === category ? "all" : category)}
-            className={cn(CHIP_CLASS, categoryFilter === category ? CHIP_ACTIVE : CHIP_INACTIVE)}
           >
             {EXERCISE_CATEGORY_LABELS[category]}
-          </button>
+          </FilterChip>
         ))}
-        <button
-          type="button"
+        <FilterChip
+          active={calisthenicsOnly}
           onClick={() => setCalisthenicsOnly((value) => !value)}
-          className={cn(CHIP_CLASS, calisthenicsOnly ? CHIP_ACTIVE : CHIP_INACTIVE)}
         >
-          Nur Calisthenics
-        </button>
+          Calisthenics only
+        </FilterChip>
       </div>
 
       {loadError && <p className="text-sm text-red-600">{loadError}</p>}
 
       {!exercises && !loadError && (
         <div className="flex items-center justify-center gap-2 py-10 text-sm text-neutral-400">
-          <Loader2 size={16} className="animate-spin" aria-hidden />
-          Katalog wird geladen…
+          <Preloader className="h-5 w-5" />
+          Loading catalog…
         </div>
       )}
 
@@ -192,7 +204,7 @@ export function ExerciseSelectorSheet({
                       </span>
                       {last && (
                         <span
-                          aria-label="Bereits trainiert"
+                          aria-label="Already trained"
                           className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500"
                         />
                       )}
@@ -203,7 +215,7 @@ export function ExerciseSelectorSheet({
                       {last &&
                         last.weightKg !== null &&
                         last.reps !== null &&
-                        ` · zuletzt ${formatKg(last.weightKg)} kg × ${last.reps} (${formatShortDate(last.workoutDate)})`}
+                        ` · last ${formatKg(last.weightKg)} kg × ${last.reps} (${formatShortDate(last.workoutDate)})`}
                     </span>
                   </span>
                 </button>
@@ -212,7 +224,7 @@ export function ExerciseSelectorSheet({
           })}
 
           {exercises && filtered.length === 0 && (
-            <li className="py-6 text-center text-sm text-neutral-500">Keine Übung gefunden.</li>
+            <li className="py-6 text-center text-sm text-neutral-500">No exercise found.</li>
           )}
 
           <li>
@@ -222,7 +234,7 @@ export function ExerciseSelectorSheet({
               className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-dashed border-neutral-300 px-3 text-sm font-medium text-neutral-600 transition-colors hover:border-neutral-400 hover:bg-neutral-50"
             >
               <Plus size={16} aria-hidden />
-              {trimmedQuery ? `"${query.trim()}" neu anlegen` : "Neue Übung anlegen"}
+              {trimmedQuery ? `Create "${query.trim()}"` : "Create new exercise"}
             </button>
           </li>
         </ul>
@@ -260,7 +272,7 @@ function CreateExerciseForm({
       });
       onCreated(exercise);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Übung konnte nicht angelegt werden.");
+      setError(err instanceof Error ? err.message : "Exercise could not be created.");
       setIsSubmitting(false);
     }
   }
@@ -273,14 +285,14 @@ function CreateExerciseForm({
           type="text"
           value={name}
           onChange={(event) => setName(event.target.value)}
-          placeholder="z. B. Bankdrücken"
+          placeholder="e.g. Bench Press"
           autoFocus
           className="min-h-11 rounded-lg border border-neutral-300 px-3 py-3 text-base"
         />
       </label>
 
       <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium text-neutral-700">Muskelgruppe</span>
+        <span className="text-sm font-medium text-neutral-700">Muscle group</span>
         <select
           value={primaryMuscleGroup}
           onChange={(event) => setPrimaryMuscleGroup(event.target.value as MuscleGroup)}
@@ -295,7 +307,7 @@ function CreateExerciseForm({
       </label>
 
       <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium text-neutral-700">Gerät / Kategorie</span>
+        <span className="text-sm font-medium text-neutral-700">Equipment / category</span>
         <select
           value={category}
           onChange={(event) => setCategory(event.target.value as ExerciseCategory)}
@@ -309,14 +321,15 @@ function CreateExerciseForm({
         </select>
       </label>
 
-      <label className="flex min-h-11 items-center gap-2 text-sm text-neutral-700">
-        <input
-          type="checkbox"
+      {/* Toggle ist der Schalter selbst (fest h-7 w-16), keine Label-Hülle für
+          eigenen Text – Beschriftung und Schalter stehen deshalb als
+          getrennte Geschwister in einer eigenen Zeile. */}
+      <label className="flex min-h-11 items-center justify-between gap-2 text-sm text-neutral-700">
+        Calisthenics / bodyweight
+        <Toggle
           checked={isCalisthenics}
           onChange={(event) => setIsCalisthenics(event.target.checked)}
-          className="h-5 w-5 rounded border-neutral-300"
         />
-        Calisthenics / Körpergewicht
       </label>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
@@ -327,7 +340,7 @@ function CreateExerciseForm({
           onClick={onCancel}
           className="min-h-11 flex-1 rounded-lg border border-neutral-200 text-base font-medium text-neutral-600 transition-colors hover:bg-neutral-50"
         >
-          Zurück
+          Back
         </button>
         <button
           type="submit"
@@ -338,7 +351,7 @@ function CreateExerciseForm({
           )}
         >
           <Check size={16} aria-hidden />
-          Anlegen
+          Create
         </button>
       </div>
     </form>

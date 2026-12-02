@@ -11,13 +11,17 @@ import {
   createWorkoutSchema,
   editWorkoutSetsSchema,
   setValuesSchema,
+  todayExerciseSchema,
+  todayRecordSchema,
   type AddExerciseInput,
   type CreateWorkoutInput,
   type EditWorkoutSetsInput,
   type SetValuesInput,
+  type TodayExerciseInput,
+  type TodayRecordInput,
 } from "@/lib/validation/workouts";
 
-const workoutIdSchema = z.string().uuid("Ungültige Workout-ID");
+const workoutIdSchema = z.string().uuid("Invalid workout ID");
 
 // Die Formulare validieren bereits clientseitig mit demselben Zod-Schema (RHF +
 // zodResolver, ADR-08). Das erneute `.parse()` hier ist eine Verteidigungslinie
@@ -102,6 +106,29 @@ export async function editWorkoutSetsAction(
   const sets = editWorkoutSetsSchema.parse(input);
   await db.updateWorkoutSets(sets);
   revalidatePath(`/workouts/${workoutId}`);
+}
+
+// Rekordfeld auf der vereinfachten Startseite: schreibt direkt, ohne den
+// Umweg über ein eigenes Workout-Formular – siehe upsertTodayExerciseRecord.
+export async function updateTodayRecordAction(input: TodayRecordInput): Promise<void> {
+  const { exerciseId, workoutDate, setNumber, reps, weightKg } = todayRecordSchema.parse(input);
+  await db.upsertTodayExerciseRecord(workoutDate, exerciseId, reps, weightKg, setNumber);
+  revalidatePath("/");
+}
+
+// T4: Übung direkt in der heutigen Notizen-Liste hinzufügen/entfernen, kein
+// Sheet. Ändert nur den Override für dieses Datum (siehe resolveTodayExercises),
+// nie die Plan-Vorlage oder bereits protokollierte Sätze.
+export async function addTodayExerciseAction(input: TodayExerciseInput): Promise<void> {
+  const { exerciseId, workoutDate } = todayExerciseSchema.parse(input);
+  await db.addTodayExercise(workoutDate, exerciseId);
+  revalidatePath("/");
+}
+
+export async function removeTodayExerciseAction(input: TodayExerciseInput): Promise<void> {
+  const { exerciseId, workoutDate } = todayExerciseSchema.parse(input);
+  await db.removeTodayExercise(workoutDate, exerciseId);
+  revalidatePath("/");
 }
 
 export async function deleteWorkoutAction(workoutId: string): Promise<void> {

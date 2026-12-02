@@ -13,7 +13,7 @@ import type { WorkoutPlanInput } from "@/lib/validation/workoutPlan";
 // TypeScript den Typ string – die Zeilen kämen dann als GenericStringError
 // zurück statt als Datensatz.
 // prettier-ignore
-const PLAN_SELECT = "id, name, start_date, is_active, workout_plan_days(id, cycle_index, label, is_rest, workout_plan_day_exercises(id, order_index, exercise_id, exercises(name), default_reps, default_weight_kg))";
+const PLAN_SELECT = "id, name, start_date, is_active, workout_plan_days(id, cycle_index, label, is_rest, workout_plan_day_exercises(id, order_index, exercise_id, exercises(name, primary_muscle_group), default_reps, default_weight_kg))";
 
 type PlanRow = {
   id: string;
@@ -29,7 +29,7 @@ type PlanRow = {
       id: string;
       order_index: number;
       exercise_id: string;
-      exercises: { name: string } | null;
+      exercises: { name: string; primary_muscle_group: string } | null;
       default_reps: number | null;
       default_weight_kg: number | null;
     }[];
@@ -53,6 +53,7 @@ function toWorkoutPlan(row: PlanRow): WorkoutPlan {
         // exercises kann nur fehlen, wenn eine Übung aus dem Katalog entfernt
         // würde – das gibt es (noch) nicht, exercise_id ist not null mit FK.
         exerciseName: exercise.exercises?.name ?? "",
+        primaryMuscleGroup: exercise.exercises?.primary_muscle_group ?? "other",
         defaultReps: exercise.default_reps,
         defaultWeightKg: exercise.default_weight_kg,
       })),
@@ -86,7 +87,7 @@ export async function listWorkoutPlans(): Promise<WorkoutPlan[]> {
   const { data, error } = await selectPlans();
 
   if (error) {
-    throw dbError("Trainingspläne konnten nicht geladen werden", error);
+    throw dbError("Training plans could not be loaded", error);
   }
   return ((data ?? []) as PlanRow[]).map(toWorkoutPlan);
 }
@@ -96,7 +97,7 @@ export async function getActiveWorkoutPlan(): Promise<WorkoutPlan | null> {
   const { data, error } = await selectPlans().eq("is_active", true).maybeSingle();
 
   if (error) {
-    throw dbError("Aktiver Trainingsplan konnte nicht geladen werden", error);
+    throw dbError("Active training plan could not be loaded", error);
   }
   return data ? toWorkoutPlan(data as PlanRow) : null;
 }
@@ -129,7 +130,7 @@ export async function saveWorkoutPlan(input: WorkoutPlanInput): Promise<string> 
   });
 
   if (error) {
-    throw dbError("Trainingsplan konnte nicht gespeichert werden", error);
+    throw dbError("Training plan could not be saved", error);
   }
   return data;
 }
@@ -138,7 +139,7 @@ export async function setActiveWorkoutPlan(planId: string): Promise<void> {
   const { error } = await supabaseAdmin.rpc("set_active_workout_plan", { p_plan_id: planId });
 
   if (error) {
-    throw dbError("Trainingsplan konnte nicht aktiviert werden", error);
+    throw dbError("Training plan could not be activated", error);
   }
 }
 
@@ -146,6 +147,6 @@ export async function deleteWorkoutPlan(planId: string): Promise<void> {
   const { error } = await supabaseAdmin.rpc("delete_workout_plan", { p_plan_id: planId });
 
   if (error) {
-    throw dbError("Trainingsplan konnte nicht gelöscht werden", error);
+    throw dbError("Training plan could not be deleted", error);
   }
 }

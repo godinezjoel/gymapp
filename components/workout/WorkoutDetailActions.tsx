@@ -26,34 +26,42 @@ export function WorkoutDetailActions({ workout }: { workout: WorkoutDetail }) {
         <button
           type="button"
           onClick={() => setIsEditOpen(true)}
-          aria-label="Workout bearbeiten"
+          aria-label="Edit workout"
           className="flex h-11 w-11 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 active:bg-neutral-100"
         >
           <Pencil size={18} strokeWidth={1.75} aria-hidden />
         </button>
 
         <DeleteButton
-          confirmMessage="Workout löschen? Alle Übungen und Sätze gehen dabei verloren."
+          confirmMessage="Delete workout? All exercises and sets will be lost."
           onDelete={async () => {
             await deleteWorkoutAction(workout.id);
             router.push("/workouts");
           }}
-          label="Workout löschen"
+          label="Delete workout"
           className="flex h-11 w-11 items-center justify-center rounded-full text-red-500 transition-colors hover:bg-red-50 active:opacity-60"
         >
           <Trash2 size={18} strokeWidth={1.75} aria-hidden />
         </DeleteButton>
 
+        {/* Text-Label nur ab `sm`: im mobilen Navbar-right-Slot (siehe
+            PageHeader) ist neben Titel und den beiden Icon-Knöpfen daneben
+            kein Platz für eine dritte, beschriftete Pille. */}
         <Link
           href="/workouts"
-          className="flex min-h-11 items-center gap-1.5 rounded-full bg-neutral-900 px-4 text-sm font-medium text-white transition-colors hover:bg-neutral-700 active:scale-95"
+          aria-label="Done"
+          className="flex h-11 items-center gap-1.5 rounded-full bg-neutral-900 px-3 text-sm font-medium text-white transition-colors hover:bg-neutral-700 active:scale-95 md:px-4"
         >
           <Check size={16} strokeWidth={2.5} aria-hidden />
-          Fertig
+          <span className="hidden md:inline">Done</span>
         </Link>
       </div>
 
-      <BottomSheet open={isEditOpen} onClose={() => setIsEditOpen(false)} title="Workout bearbeiten">
+      <BottomSheet
+        open={isEditOpen}
+        onClose={() => setIsEditOpen(false)}
+        title="Edit workout"
+      >
         <EditWorkoutSheet workout={workout} onSaved={() => setIsEditOpen(false)} />
       </BottomSheet>
     </>

@@ -21,9 +21,29 @@ export async function listExercises(): Promise<ExerciseCatalogEntry[]> {
     .order("name", { ascending: true });
 
   if (error) {
-    throw dbError("Übungskatalog konnte nicht geladen werden", error);
+    throw dbError("Exercise catalog could not be loaded", error);
   }
   return data ?? [];
+}
+
+export type ExerciseBasic = Pick<Exercise, "id" | "name" | "is_calisthenics">;
+
+/**
+ * Stammdaten einer einzelnen Übung – Grundlage der Übungsdetailseite (T6):
+ * Name für die Überschrift, is_calisthenics um zu entscheiden, ob Körper-
+ * gewicht in Bestsatz/1RM/Volumen einfließt.
+ */
+export async function getExercise(exerciseId: string): Promise<ExerciseBasic | null> {
+  const { data, error } = await supabaseAdmin
+    .from("exercises")
+    .select("id, name, is_calisthenics")
+    .eq("id", exerciseId)
+    .maybeSingle();
+
+  if (error) {
+    throw dbError("Exercise could not be loaded", error);
+  }
+  return data;
 }
 
 export type LastPerformance = {
@@ -51,7 +71,7 @@ export async function listLastPerformances(): Promise<Map<string, LastPerformanc
     );
 
   if (error) {
-    throw dbError("Letzte Ausführungen konnten nicht geladen werden", error);
+    throw dbError("Recent performances could not be loaded", error);
   }
 
   const rows = (data ?? []) as unknown as LastPerformanceRow[];
@@ -100,7 +120,7 @@ export async function createCustomExercise(input: {
     .maybeSingle();
 
   if (lookupError) {
-    throw dbError("Übung konnte nicht angelegt werden", lookupError);
+    throw dbError("Exercise could not be created", lookupError);
   }
   if (existing) return existing;
 
@@ -116,7 +136,7 @@ export async function createCustomExercise(input: {
     .single();
 
   if (error) {
-    throw dbError("Übung konnte nicht angelegt werden", error);
+    throw dbError("Exercise could not be created", error);
   }
   return data;
 }
