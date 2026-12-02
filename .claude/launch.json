@@ -4,9 +4,22 @@
     {
       "name": "gymapp-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 3000,
       "autoPort": true
+    },
+    {
+      "name": "agent-dashboard",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "C:/DEV/saturn-station/dashboard/server.mjs",
+        "--project",
+        "C:/DEV/Gymapp"
+      ],
+      "port": 4321
     }
   ]
 }

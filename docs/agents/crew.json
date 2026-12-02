@@ -1,0 +1,19 @@
+{
+  "project": "Gymapp",
+  "checks": {
+    "fast": ["npm run -s type-check", "npm run -s lint"],
+    "final": ["npm run -s build"]
+  },
+  "uiPaths": ["app/", "components/"],
+  "allowedTools": [
+    "mcp__0900e95c-4978-4d7a-993c-890198c58245__apply_migration",
+    "mcp__0900e95c-4978-4d7a-993c-890198c58245__list_tables"
+  ],
+  "crew": [
+    { "agent": "orchestrator", "name": "Chefe", "role": "Orchestrator", "model": "opus", "color": "#ffc861", "gear": "chef-hat" },
+    { "agent": "coder", "name": "Titan", "role": "Coder", "model": "sonnet", "color": "#6fd8ff", "gear": "antenna" },
+    { "agent": "tester", "name": "Mimas", "role": "Tester", "model": "haiku", "color": "#ff86c8", "gear": "antenna-left" },
+    { "agent": "ui-reviewer", "name": "Rhea", "role": "UI/UX Reviewer", "model": "sonnet", "color": "#8ff0b4", "gear": "dual-antenna" },
+    { "agent": "writer", "name": "Dione", "role": "Writer", "model": "haiku", "color": "#b9a4ff", "gear": "headset" }
+  ]
+}

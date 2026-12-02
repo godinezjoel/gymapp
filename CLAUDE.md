@@ -20,3 +20,11 @@ Supabase Postgres, deployed on Vercel. Target spec: `docs/agents/SPEC.md`.
 
 ## Checks
 `npm run type-check` · `npm run lint` · `npm run build` (no test runner in this project)
+
+<!-- saturn-station -->
+## Agent crew (Saturn Station)
+- Code memory: `graphify query "<question>"` answers where/how questions from the code graph
+  (free, no tokens). Overview: `graphify-out/GRAPH_REPORT.md`.
+- Crew memory: `docs/agents/MEMORY.md` – lessons from earlier rounds.
+- Spec: `docs/agents/SPEC.md` · progress: `docs/agents/PROGRESS.md` · roster: `docs/agents/crew.json`
+<!-- /saturn-station -->
