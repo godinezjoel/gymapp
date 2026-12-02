@@ -1,7 +1,7 @@
 "use client";
 
-import { List, ListItem } from "konsta/react";
-import { RecordField } from "@/components/plan/RecordField";
+import { List } from "konsta/react";
+import { ExerciseRows } from "@/components/plan/ExerciseRows";
 
 export type TodayExerciseGroup = {
   group: string;
@@ -10,8 +10,9 @@ export type TodayExerciseGroup = {
     id: string;
     exerciseId: string;
     exerciseName: string;
-    weightKg: number | null;
-    reps: number | null;
+    // Mehrere Sätze pro Übung (T3) statt eines einzelnen weightKg/reps-Paars –
+    // sets[0] ist der ursprüngliche, am Rekord vorbefüllte Satz.
+    sets: { setNumber: number; weightKg: number | null; reps: number | null }[];
     lastWeightKg: number | null;
     lastReps: number | null;
   }[];
@@ -35,26 +36,7 @@ export function TodayExerciseGroups({
           <h3 className="mb-1.5 px-1 text-sm font-semibold text-neutral-500">{label}</h3>
           <List outline dividers nested className="overflow-hidden rounded-2xl">
             {exercises.map((exercise) => (
-              <ListItem
-                key={exercise.id}
-                title={<span className="truncate font-medium">{exercise.exerciseName}</span>}
-                subtitle={
-                  // Kein Hinweis ohne vorherigen Satz, statt "last: – × –".
-                  exercise.lastWeightKg !== null && exercise.lastReps !== null ? (
-                    <span className="text-xs text-neutral-400">
-                      last: {exercise.lastWeightKg} × {exercise.lastReps}
-                    </span>
-                  ) : undefined
-                }
-                after={
-                  <RecordField
-                    exerciseId={exercise.exerciseId}
-                    workoutDate={workoutDate}
-                    weightKg={exercise.weightKg}
-                    reps={exercise.reps}
-                  />
-                }
-              />
+              <ExerciseRows key={exercise.id} exercise={exercise} workoutDate={workoutDate} />
             ))}
           </List>
         </div>

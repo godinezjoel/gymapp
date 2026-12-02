@@ -1,4 +1,4 @@
-import { getExerciseRecord, getLastExerciseSet } from "@/lib/db/workouts";
+import { getExerciseRecord, getLastExerciseSet, getTodayExerciseSets } from "@/lib/db/workouts";
 import { MUSCLE_GROUPS, MUSCLE_GROUP_LABELS, type MuscleGroup } from "@/lib/constants/exercises";
 import type { PlanExercise } from "@/lib/utils/cycle";
 import { TodayExerciseGroups, type TodayExerciseGroup } from "@/components/plan/TodayExerciseGroups";
@@ -27,11 +27,17 @@ export async function TodayExerciseNotesList({
   const lastSets = await Promise.all(
     exercises.map((exercise) => getLastExerciseSet(exercise.exerciseId, workoutDate)),
   );
+  // Bereits heute erfasste Sätze (T3: mehrere Sätze pro Übung inline) – ohne
+  // sie würde ein Reload jeden zusätzlich hinzugefügten Satz wieder verlieren.
+  const todaySets = await Promise.all(
+    exercises.map((exercise) => getTodayExerciseSets(workoutDate, exercise.exerciseId)),
+  );
 
   const byGroup = new Map<MuscleGroup, TodayExerciseGroup["exercises"]>();
   exercises.forEach((exercise, i) => {
     const record = records[i] ?? null;
     const lastSet = lastSets[i] ?? null;
+    const todayExerciseSets = todaySets[i] ?? [];
     const group = (MUSCLE_GROUPS as readonly string[]).includes(exercise.primaryMuscleGroup)
       ? (exercise.primaryMuscleGroup as MuscleGroup)
       : "other";
@@ -40,8 +46,12 @@ export async function TodayExerciseNotesList({
       id: exercise.id,
       exerciseId: exercise.exerciseId,
       exerciseName: exercise.exerciseName,
-      weightKg: record?.weight_kg ?? null,
-      reps: record?.reps ?? null,
+      // Ohne heute schon erfasste Sätze: ein einziger Satz, vorbefüllt mit dem
+      // bisherigen Rekord – entspricht dem bisherigen Verhalten vor T3.
+      sets:
+        todayExerciseSets.length > 0
+          ? todayExerciseSets.map((set) => ({ setNumber: set.setNumber, weightKg: set.weightKg, reps: set.reps }))
+          : [{ setNumber: 1, weightKg: record?.weight_kg ?? null, reps: record?.reps ?? null }],
       lastWeightKg: lastSet?.weight_kg ?? null,
       lastReps: lastSet?.reps ?? null,
     });

@@ -174,26 +174,62 @@ export async function getLastExerciseSet(
 
 /**
  * Rekordfeld auf der Startseite schreiben: legt bei Bedarf das heutige
- * Workout und den Übungseintrag an und trägt den einen Satz ein (RPC
- * upsert_today_exercise_record, Migration 20260827180000) – atomar, siehe
- * Kommentar dort.
+ * Workout und den Übungseintrag an und trägt den Satz `setNumber` ein (RPC
+ * upsert_today_exercise_record, Migrationen 20260827180000 und
+ * 20261202120000) – atomar, siehe Kommentar dort. `setNumber` adressiert den
+ * Satz innerhalb der Übung, Default 1 für den ursprünglichen Einzelsatz.
  */
 export async function upsertTodayExerciseRecord(
   workoutDate: string,
   exerciseId: string,
   reps: number,
   weightKg: number,
+  setNumber = 1,
 ): Promise<void> {
   const { error } = await supabaseAdmin.rpc("upsert_today_exercise_record", {
     p_workout_date: workoutDate,
     p_exercise_id: exerciseId,
     p_reps: reps,
     p_weight_kg: weightKg,
+    p_set_number: setNumber,
   });
 
   if (error) {
     throw dbError("Record could not be saved", error);
   }
+}
+
+export type TodayExerciseSet = { setNumber: number; reps: number | null; weightKg: number | null };
+
+/**
+ * Bereits für heute erfasste Sätze einer Übung, sortiert nach Satznummer –
+ * Grundlage für "Add a set inline" (T3): nach einem Reload sollen zuvor
+ * hinzugefügte Sätze weiterhin als eigene Zeilen erscheinen, nicht nur der
+ * erste. Getrennt von getExerciseRecord (Bestwert) und getLastExerciseSet
+ * (letzter Satz vor heute), weil hier gezielt der heutige Tag gebraucht wird.
+ */
+export async function getTodayExerciseSets(
+  workoutDate: string,
+  exerciseId: string,
+): Promise<TodayExerciseSet[]> {
+  const { data, error } = await supabaseAdmin
+    .from("workouts")
+    .select("workout_exercises!inner(workout_sets(set_number, reps, weight_kg))")
+    .eq("workout_date", workoutDate)
+    .eq("workout_exercises.exercise_id", exerciseId);
+
+  if (error) {
+    throw dbError("Today's sets could not be loaded", error);
+  }
+
+  type Row = { workout_exercises: { workout_sets: Pick<WorkoutSet, "set_number" | "reps" | "weight_kg">[] }[] };
+  const sets = ((data as unknown as Row[] | null) ?? [])
+    .flatMap((row) => row.workout_exercises)
+    .flatMap((workoutExercise) => workoutExercise.workout_sets)
+    .map((set) => ({ setNumber: set.set_number, reps: set.reps, weightKg: set.weight_kg }))
+    .sort((left, right) => left.setNumber - right.setNumber);
+
+  return sets;
 }
 
 export type ExerciseRecordEntry = Pick<

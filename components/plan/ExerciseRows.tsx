@@ -1,0 +1,86 @@
+"use client";
+
+import { useState } from "react";
+import { ListItem } from "konsta/react";
+import { Plus } from "lucide-react";
+import { RecordField } from "@/components/plan/RecordField";
+
+type ExerciseSet = { setNumber: number; weightKg: number | null; reps: number | null };
+
+/**
+ * Zeilen einer Übung innerhalb der Notizen-Liste: die Übungszeile (Name +
+ * erster Satz), eine Zeile je weiterem Satz und am Ende eine "Add set"-Zeile.
+ * Eigene Client-Komponente statt alles in TodayExerciseGroups, weil "Add set"
+ * lokalen State braucht (eine weitere leere, editierbare Zeile unter der
+ * Übung) – ohne Sheet, ohne Neuladen der Seite. Der neue Satz existiert nur
+ * client-seitig, bis er beim Verlassen des Felds mit einem Wert gespeichert
+ * wird (RecordField/updateTodayRecordAction).
+ */
+export function ExerciseRows({
+  exercise,
+  workoutDate,
+}: {
+  exercise: {
+    id: string;
+    exerciseId: string;
+    exerciseName: string;
+    sets: ExerciseSet[];
+    lastWeightKg: number | null;
+    lastReps: number | null;
+  };
+  workoutDate: string;
+}) {
+  const [sets, setSets] = useState<ExerciseSet[]>(exercise.sets);
+
+  function handleAddSet() {
+    const nextSetNumber = sets.reduce((max, set) => Math.max(max, set.setNumber), 0) + 1;
+    setSets((prev) => [...prev, { setNumber: nextSetNumber, weightKg: null, reps: null }]);
+  }
+
+  return (
+    <>
+      {sets.map((set, index) => (
+        <ListItem
+          key={set.setNumber}
+          title={
+            index === 0 ? (
+              <span className="truncate font-medium">{exercise.exerciseName}</span>
+            ) : (
+              <span className="text-sm text-neutral-400">Set {set.setNumber}</span>
+            )
+          }
+          subtitle={
+            // Kein Hinweis ohne vorherigen Satz, statt "last: – × –", und nur
+            // auf der ersten Zeile – der Hinweis gehört zur Übung, nicht zu
+            // einem einzelnen Satz.
+            index === 0 && exercise.lastWeightKg !== null && exercise.lastReps !== null ? (
+              <span className="text-xs text-neutral-400">
+                last: {exercise.lastWeightKg} × {exercise.lastReps}
+              </span>
+            ) : undefined
+          }
+          after={
+            <RecordField
+              exerciseId={exercise.exerciseId}
+              workoutDate={workoutDate}
+              setNumber={set.setNumber}
+              weightKg={set.weightKg}
+              reps={set.reps}
+            />
+          }
+        />
+      ))}
+      <ListItem
+        component="button"
+        className="w-full text-left"
+        title={
+          <span className="flex items-center gap-1 text-sm text-neutral-400">
+            <Plus size={14} aria-hidden />
+            Add set
+          </span>
+        }
+        onClick={handleAddSet}
+      />
+    </>
+  );
+}

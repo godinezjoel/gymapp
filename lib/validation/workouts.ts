@@ -49,11 +49,15 @@ export type EditWorkoutSetsInput = z.infer<typeof editWorkoutSetsSchema>;
 
 // Für das Rekordfeld auf der Startseite: dieselben Wertegrenzen wie
 // setValuesSchema, plus die Übung und der Tag, für den geschrieben wird.
+// setNumber adressiert den Satz innerhalb der Übung (T3: mehrere Sätze pro
+// Übung inline auf der Startseite) – Default 1 entspricht dem bisherigen,
+// einzigen Satz.
 export const todayRecordSchema = z.object({
   exerciseId: z.string().uuid("Invalid exercise ID"),
   workoutDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Please choose a valid date"),
+  setNumber: z.number().int("Whole number required").min(1).max(50).default(1),
   reps: setValuesSchema.shape.reps,
   weightKg: setValuesSchema.shape.weightKg,
 });

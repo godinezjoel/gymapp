@@ -411,6 +411,7 @@ export type Database = {
         Args: {
           p_exercise_id: string;
           p_reps: number;
+          p_set_number?: number;
           p_weight_kg: number;
           p_workout_date: string;
         };

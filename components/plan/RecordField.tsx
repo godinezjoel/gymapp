@@ -6,19 +6,25 @@ import { setValuesSchema } from "@/lib/validation/workouts";
 import { cn } from "@/lib/utils/cn";
 
 /**
- * Der Rekord einer Übung, direkt in der Zeile bearbeitbar – kein Formular,
+ * Ein Satz einer Übung, direkt in der Zeile bearbeitbar – kein Formular,
  * kein Sheet. Wie ein Notizen-Feld: antippen, Wert ändern, verlassen,
  * gespeichert. Speichert nur bei tatsächlicher Änderung, damit ein bloßes
  * Antippen ohne Tippen keinen unnötigen Request auslöst.
+ *
+ * `setNumber` adressiert den Satz innerhalb der Übung (T3: mehrere Sätze pro
+ * Übung inline auf der Startseite) – Default 1 für den ursprünglichen,
+ * einzigen Satz.
  */
 export function RecordField({
   exerciseId,
   workoutDate,
+  setNumber = 1,
   weightKg,
   reps,
 }: {
   exerciseId: string;
   workoutDate: string;
+  setNumber?: number;
   weightKg: number | null;
   reps: number | null;
 }) {
@@ -46,7 +52,7 @@ export function RecordField({
     setError(null);
     startTransition(async () => {
       try {
-        await updateTodayRecordAction({ exerciseId, workoutDate, ...parsed.data });
+        await updateTodayRecordAction({ exerciseId, workoutDate, setNumber, ...parsed.data });
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not be saved.");
       }

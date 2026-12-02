@@ -109,8 +109,8 @@ export async function editWorkoutSetsAction(
 // Rekordfeld auf der vereinfachten Startseite: schreibt direkt, ohne den
 // Umweg über ein eigenes Workout-Formular – siehe upsertTodayExerciseRecord.
 export async function updateTodayRecordAction(input: TodayRecordInput): Promise<void> {
-  const { exerciseId, workoutDate, reps, weightKg } = todayRecordSchema.parse(input);
-  await db.upsertTodayExerciseRecord(workoutDate, exerciseId, reps, weightKg);
+  const { exerciseId, workoutDate, setNumber, reps, weightKg } = todayRecordSchema.parse(input);
+  await db.upsertTodayExerciseRecord(workoutDate, exerciseId, reps, weightKg, setNumber);
   revalidatePath("/");
 }
 
