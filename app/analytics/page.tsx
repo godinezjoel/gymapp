@@ -1,10 +1,18 @@
+import { Suspense } from "react";
 import { logoutAction } from "@/actions/auth";
 import { listWeightLogs } from "@/lib/db/weightLogs";
 import { listMeasurements } from "@/lib/db/measurements";
-import { countWorkouts, listExerciseRecords, listWorkoutDatesSince } from "@/lib/db/workouts";
+import {
+  countWorkouts,
+  listExerciseRecords,
+  listWorkoutDatesSince,
+  listWorkoutsInRange,
+} from "@/lib/db/workouts";
 import { addDays, todayInAppTimeZone } from "@/lib/utils/date";
 import { earliestEntryDate, weeklyWorkoutDays } from "@/lib/utils/analytics";
 import { formatPercent, formatSigned } from "@/lib/utils/format";
+import { isValidMonthKey, monthGridRange, monthKeyOf } from "@/lib/utils/calendar";
+import { calculateStreak, daysTrainedThisWeek } from "@/lib/utils/streak";
 import { ProfileCard } from "@/components/analytics/ProfileCard";
 import { StatTile } from "@/components/analytics/StatTile";
 import { MetricCard } from "@/components/analytics/MetricCard";
@@ -16,6 +24,8 @@ import { WeightMetricCard } from "@/components/weight/WeightMetricCard";
 import { WeightHistoryList } from "@/components/weight/WeightHistoryList";
 import { BodyFatChartLazy } from "@/components/measurements/BodyFatChartLazy";
 import { MeasurementHistoryList } from "@/components/measurements/MeasurementHistoryList";
+import { StreakCard } from "@/components/workout/StreakCard";
+import { WorkoutCalendar } from "@/components/workout/WorkoutCalendar";
 import { PageHeader } from "@/components/layout/PageHeader";
 
 // Hängt am heutigen Datum (Streak, Zeitfenster) und ändert sich mit jedem
@@ -27,10 +37,27 @@ export const dynamic = "force-dynamic";
 const HISTORY_DAYS = 730;
 const ACTIVITY_WEEKS = 12;
 
-export default async function AnalyticsPage() {
-  const today = todayInAppTimeZone();
+// Eigene async-Komponente, damit nur Streak-Karte und Kalender auf ihre
+// Abfragen warten statt die ganze Seite zu blockieren.
+async function CalendarSection({ monthKey, today }: { monthKey: string; today: string }) {
+  const range = monthGridRange(monthKey);
+  const workouts = await listWorkoutsInRange(range.from, range.to);
+  return (
+    <WorkoutCalendar monthKey={monthKey} today={today} workouts={workouts} basePath="/analytics" />
+  );
+}
 
-  // Fünf unabhängige Abfragen – parallel statt nacheinander, sonst summierten
+export default async function AnalyticsPage({
+  searchParams,
+}: {
+  searchParams: { month?: string };
+}) {
+  const today = todayInAppTimeZone();
+  // Ungültige oder fehlende Monatsangabe fällt auf den aktuellen Monat zurück,
+  // statt zu werfen – der Parameter kommt aus der URL und ist damit beliebig.
+  const monthKey = isValidMonthKey(searchParams.month) ? searchParams.month : monthKeyOf(today);
+
+  // Sechs unabhängige Abfragen – parallel statt nacheinander, sonst summierten
   // sich die Latenzen zur Ladezeit der Seite.
   const [weightLogs, measurements, workoutDates, workoutCount, exerciseRecords] = await Promise.all(
     [
@@ -41,6 +68,9 @@ export default async function AnalyticsPage() {
       listExerciseRecords(),
     ],
   );
+
+  const streak = calculateStreak(workoutDates, today);
+  const daysThisWeek = daysTrainedThisWeek(workoutDates, today);
 
   const latestWeight = weightLogs[0] ?? null;
   const latestMeasurement = measurements[0] ?? null;
@@ -82,6 +112,16 @@ export default async function AnalyticsPage() {
         workoutCount={workoutCount}
         firstEntryDate={earliestEntryDate(weightLogs, measurements, workoutDates)}
       />
+
+      <StreakCard streak={streak} daysThisWeek={daysThisWeek} />
+
+      <Suspense
+        fallback={
+          <div aria-hidden className="h-[380px] animate-pulse rounded-3xl bg-neutral-100" />
+        }
+      >
+        <CalendarSection monthKey={monthKey} today={today} />
+      </Suspense>
 
       {/* Gewicht steht bereits als Wert über dem Diagramm darunter, deshalb
           keine eigene Kachel dafür hier. */}
