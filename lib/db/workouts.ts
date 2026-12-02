@@ -232,6 +232,109 @@ export async function getTodayExerciseSets(
   return sets;
 }
 
+/**
+ * Für heute hinzugefügte/entfernte Übungen (T4: "Add/remove an exercise for
+ * today", ohne die Plan-Vorlage zu verändern oder Satz-Historie zu löschen –
+ * siehe Migration 20261202130000). "removed" blendet eine Vorlagen-Übung für
+ * genau dieses Datum aus, "added" blendet eine zusätzliche Übung ein.
+ */
+export type DailyExerciseOverride = { exerciseId: string; action: "added" | "removed" };
+
+async function listDailyExerciseOverrides(workoutDate: string): Promise<DailyExerciseOverride[]> {
+  const { data, error } = await supabaseAdmin
+    .from("daily_exercise_overrides")
+    .select("exercise_id, action")
+    .eq("workout_date", workoutDate);
+
+  if (error) {
+    throw dbError("Today's exercise changes could not be loaded", error);
+  }
+  return (data ?? []).map((row) => ({ exerciseId: row.exercise_id, action: row.action as "added" | "removed" }));
+}
+
+// Upsert statt insert: "hinzufügen, dann wieder entfernen" am selben Tag
+// überschreibt denselben Datensatz (unique auf workout_date + exercise_id)
+// statt eine zweite Zeile anzuhäufen.
+async function setTodayExerciseOverride(
+  workoutDate: string,
+  exerciseId: string,
+  action: "added" | "removed",
+): Promise<void> {
+  const { error } = await supabaseAdmin
+    .from("daily_exercise_overrides")
+    .upsert(
+      { workout_date: workoutDate, exercise_id: exerciseId, action },
+      { onConflict: "workout_date,exercise_id" },
+    );
+
+  if (error) {
+    throw dbError("Today's exercise list could not be saved", error);
+  }
+}
+
+export async function addTodayExercise(workoutDate: string, exerciseId: string): Promise<void> {
+  await setTodayExerciseOverride(workoutDate, exerciseId, "added");
+}
+
+// Nur die Sichtbarkeit in der heutigen Liste ändert sich – workout_exercises
+// und workout_sets bleiben unberührt, damit bereits heute erfasste Sätze
+// (Teil der Historie) nicht verschwinden.
+export async function removeTodayExercise(workoutDate: string, exerciseId: string): Promise<void> {
+  await setTodayExerciseOverride(workoutDate, exerciseId, "removed");
+}
+
+export type TodayExerciseListEntry = {
+  id: string;
+  exerciseId: string;
+  exerciseName: string;
+  primaryMuscleGroup: string;
+  addedToday: boolean;
+};
+
+/**
+ * Verschmilzt die Plan-Vorlage des Tages mit den Overrides zur tatsächlichen
+ * Liste für heute: Vorlagen-Übungen mit action "removed" fallen raus, Übungen
+ * mit action "added" kommen dazu (Stammdaten aus `exercises`, da sie nicht in
+ * der Vorlage stehen). `id` ist bei hinzugefügten Übungen die exercise_id
+ * selbst, weil es dafür keine eigene Plan-Zeile gibt.
+ */
+export async function resolveTodayExercises(
+  planExercises: { id: string; exerciseId: string; exerciseName: string; primaryMuscleGroup: string }[],
+  workoutDate: string,
+): Promise<TodayExerciseListEntry[]> {
+  const overrides = await listDailyExerciseOverrides(workoutDate);
+  const removedIds = new Set(overrides.filter((o) => o.action === "removed").map((o) => o.exerciseId));
+  const addedIds = overrides.filter((o) => o.action === "added").map((o) => o.exerciseId);
+
+  const kept: TodayExerciseListEntry[] = planExercises
+    .filter((exercise) => !removedIds.has(exercise.exerciseId))
+    .map((exercise) => ({ ...exercise, addedToday: false }));
+
+  if (addedIds.length === 0) return kept;
+
+  const { data, error } = await supabaseAdmin
+    .from("exercises")
+    .select("id, name, primary_muscle_group")
+    .in("id", addedIds);
+
+  if (error) {
+    throw dbError("Added exercises could not be loaded", error);
+  }
+
+  const alreadyPresent = new Set(kept.map((exercise) => exercise.exerciseId));
+  const added: TodayExerciseListEntry[] = (data ?? [])
+    .filter((exercise) => !alreadyPresent.has(exercise.id))
+    .map((exercise) => ({
+      id: exercise.id,
+      exerciseId: exercise.id,
+      exerciseName: exercise.name,
+      primaryMuscleGroup: exercise.primary_muscle_group,
+      addedToday: true,
+    }));
+
+  return [...kept, ...added];
+}
+
 export type ExerciseRecordEntry = Pick<
   PersonalRecord,
   "exercise_id" | "exercise_name" | "weight_kg" | "reps" | "is_calisthenics" | "bodyweight_kg"

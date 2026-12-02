@@ -1,4 +1,9 @@
-import { getExerciseRecord, getLastExerciseSet, getTodayExerciseSets } from "@/lib/db/workouts";
+import {
+  getExerciseRecord,
+  getLastExerciseSet,
+  getTodayExerciseSets,
+  resolveTodayExercises,
+} from "@/lib/db/workouts";
 import { MUSCLE_GROUPS, MUSCLE_GROUP_LABELS, type MuscleGroup } from "@/lib/constants/exercises";
 import type { PlanExercise } from "@/lib/utils/cycle";
 import { TodayExerciseGroups, type TodayExerciseGroup } from "@/components/plan/TodayExerciseGroups";
@@ -19,22 +24,27 @@ export async function TodayExerciseNotesList({
   exercises: PlanExercise[];
   workoutDate: string;
 }) {
-  if (exercises.length === 0) return null;
+  // T4: Vorlage und heutige Zusätze/Entfernungen zur tatsächlichen Liste für
+  // heute verschmelzen, bevor überhaupt etwas geladen wird – sonst würde eine
+  // heute hinzugefügte Übung fehlen und eine entfernte trotzdem erscheinen.
+  const todayExercises = await resolveTodayExercises(exercises, workoutDate);
 
-  const records = await Promise.all(exercises.map((exercise) => getExerciseRecord(exercise.exerciseId)));
+  const records = await Promise.all(
+    todayExercises.map((exercise) => getExerciseRecord(exercise.exerciseId)),
+  );
   // "last: 80 × 8"-Hinweis: der zuletzt protokollierte Satz aus der Historie,
   // nicht aus der Vorlage und ohne den heutigen Tag – siehe getLastExerciseSet.
   const lastSets = await Promise.all(
-    exercises.map((exercise) => getLastExerciseSet(exercise.exerciseId, workoutDate)),
+    todayExercises.map((exercise) => getLastExerciseSet(exercise.exerciseId, workoutDate)),
   );
   // Bereits heute erfasste Sätze (T3: mehrere Sätze pro Übung inline) – ohne
   // sie würde ein Reload jeden zusätzlich hinzugefügten Satz wieder verlieren.
   const todaySets = await Promise.all(
-    exercises.map((exercise) => getTodayExerciseSets(workoutDate, exercise.exerciseId)),
+    todayExercises.map((exercise) => getTodayExerciseSets(workoutDate, exercise.exerciseId)),
   );
 
   const byGroup = new Map<MuscleGroup, TodayExerciseGroup["exercises"]>();
-  exercises.forEach((exercise, i) => {
+  todayExercises.forEach((exercise, i) => {
     const record = records[i] ?? null;
     const lastSet = lastSets[i] ?? null;
     const todayExerciseSets = todaySets[i] ?? [];

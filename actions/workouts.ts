@@ -11,11 +11,13 @@ import {
   createWorkoutSchema,
   editWorkoutSetsSchema,
   setValuesSchema,
+  todayExerciseSchema,
   todayRecordSchema,
   type AddExerciseInput,
   type CreateWorkoutInput,
   type EditWorkoutSetsInput,
   type SetValuesInput,
+  type TodayExerciseInput,
   type TodayRecordInput,
 } from "@/lib/validation/workouts";
 
@@ -111,6 +113,21 @@ export async function editWorkoutSetsAction(
 export async function updateTodayRecordAction(input: TodayRecordInput): Promise<void> {
   const { exerciseId, workoutDate, setNumber, reps, weightKg } = todayRecordSchema.parse(input);
   await db.upsertTodayExerciseRecord(workoutDate, exerciseId, reps, weightKg, setNumber);
+  revalidatePath("/");
+}
+
+// T4: Übung direkt in der heutigen Notizen-Liste hinzufügen/entfernen, kein
+// Sheet. Ändert nur den Override für dieses Datum (siehe resolveTodayExercises),
+// nie die Plan-Vorlage oder bereits protokollierte Sätze.
+export async function addTodayExerciseAction(input: TodayExerciseInput): Promise<void> {
+  const { exerciseId, workoutDate } = todayExerciseSchema.parse(input);
+  await db.addTodayExercise(workoutDate, exerciseId);
+  revalidatePath("/");
+}
+
+export async function removeTodayExerciseAction(input: TodayExerciseInput): Promise<void> {
+  const { exerciseId, workoutDate } = todayExerciseSchema.parse(input);
+  await db.removeTodayExercise(workoutDate, exerciseId);
   revalidatePath("/");
 }
 

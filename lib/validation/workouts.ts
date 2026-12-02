@@ -62,3 +62,12 @@ export const todayRecordSchema = z.object({
   weightKg: setValuesSchema.shape.weightKg,
 });
 export type TodayRecordInput = z.infer<typeof todayRecordSchema>;
+
+// T4: Übung für heute hinzufügen/entfernen – nur Datum + Übung, kein Formular.
+export const todayExerciseSchema = z.object({
+  exerciseId: z.string().uuid("Invalid exercise ID"),
+  workoutDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Please choose a valid date"),
+});
+export type TodayExerciseInput = z.infer<typeof todayExerciseSchema>;

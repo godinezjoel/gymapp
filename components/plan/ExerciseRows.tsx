@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { ListItem } from "konsta/react";
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { RecordField } from "@/components/plan/RecordField";
+import { removeTodayExerciseAction } from "@/actions/workouts";
 
 type ExerciseSet = { setNumber: number; weightKg: number | null; reps: number | null };
 
@@ -31,11 +32,27 @@ export function ExerciseRows({
   workoutDate: string;
 }) {
   const [sets, setSets] = useState<ExerciseSet[]>(exercise.sets);
+  // Sofort ausblenden statt auf die Server-Antwort zu warten (Notizen-Gefühl)
+  // – der Server Action läuft im Hintergrund weiter, siehe handleRemove.
+  const [isRemoved, setIsRemoved] = useState(false);
+  const [, startTransition] = useTransition();
 
   function handleAddSet() {
     const nextSetNumber = sets.reduce((max, set) => Math.max(max, set.setNumber), 0) + 1;
     setSets((prev) => [...prev, { setNumber: nextSetNumber, weightKg: null, reps: null }]);
   }
+
+  // Entfernt die Übung nur aus der heutigen Ansicht (daily_exercise_overrides),
+  // lässt die Vorlage und bereits protokollierte Sätze unangetastet – siehe
+  // removeTodayExercise.
+  function handleRemove() {
+    setIsRemoved(true);
+    startTransition(async () => {
+      await removeTodayExerciseAction({ exerciseId: exercise.exerciseId, workoutDate });
+    });
+  }
+
+  if (isRemoved) return null;
 
   return (
     <>
@@ -60,13 +77,25 @@ export function ExerciseRows({
             ) : undefined
           }
           after={
-            <RecordField
-              exerciseId={exercise.exerciseId}
-              workoutDate={workoutDate}
-              setNumber={set.setNumber}
-              weightKg={set.weightKg}
-              reps={set.reps}
-            />
+            <span className="flex items-center gap-2">
+              <RecordField
+                exerciseId={exercise.exerciseId}
+                workoutDate={workoutDate}
+                setNumber={set.setNumber}
+                weightKg={set.weightKg}
+                reps={set.reps}
+              />
+              {index === 0 && (
+                <button
+                  type="button"
+                  onClick={handleRemove}
+                  aria-label={`Remove ${exercise.exerciseName} from today`}
+                  className="rounded-full p-1 text-neutral-300 transition-colors hover:text-neutral-600"
+                >
+                  <X size={14} aria-hidden />
+                </button>
+              )}
+            </span>
           }
         />
       ))}

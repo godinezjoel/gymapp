@@ -8,6 +8,41 @@ export type Database = {
   };
   public: {
     Tables: {
+      daily_exercise_overrides: {
+        Row: {
+          action: string;
+          created_at: string;
+          exercise_id: string;
+          id: string;
+          updated_at: string;
+          workout_date: string;
+        };
+        Insert: {
+          action: string;
+          created_at?: string;
+          exercise_id: string;
+          id?: string;
+          updated_at?: string;
+          workout_date: string;
+        };
+        Update: {
+          action?: string;
+          created_at?: string;
+          exercise_id?: string;
+          id?: string;
+          updated_at?: string;
+          workout_date?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "daily_exercise_overrides_exercise_id_fkey";
+            columns: ["exercise_id"];
+            isOneToOne: false;
+            referencedRelation: "exercises";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       exercises: {
         Row: {
           category: string;
