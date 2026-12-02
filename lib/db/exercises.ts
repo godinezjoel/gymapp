@@ -26,6 +26,26 @@ export async function listExercises(): Promise<ExerciseCatalogEntry[]> {
   return data ?? [];
 }
 
+export type ExerciseBasic = Pick<Exercise, "id" | "name" | "is_calisthenics">;
+
+/**
+ * Stammdaten einer einzelnen Übung – Grundlage der Übungsdetailseite (T6):
+ * Name für die Überschrift, is_calisthenics um zu entscheiden, ob Körper-
+ * gewicht in Bestsatz/1RM/Volumen einfließt.
+ */
+export async function getExercise(exerciseId: string): Promise<ExerciseBasic | null> {
+  const { data, error } = await supabaseAdmin
+    .from("exercises")
+    .select("id, name, is_calisthenics")
+    .eq("id", exerciseId)
+    .maybeSingle();
+
+  if (error) {
+    throw dbError("Exercise could not be loaded", error);
+  }
+  return data;
+}
+
 export type LastPerformance = {
   reps: number | null;
   weightKg: number | null;

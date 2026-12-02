@@ -600,3 +600,57 @@ export async function deleteWorkout(workoutId: string): Promise<void> {
     throw dbError("Workout could not be deleted", error);
   }
 }
+
+export type ExerciseHistorySetEntry = { weight_kg: number; reps: number; set_number: number };
+export type ExerciseHistoryEntry = {
+  workoutId: string;
+  workoutDate: string;
+  sets: ExerciseHistorySetEntry[];
+};
+
+type ExerciseSetHistoryRow = {
+  workout_id: string;
+  workout: Pick<Workout, "id" | "workout_date" | "started_at"> | null;
+  workout_sets: (Pick<WorkoutSet, "weight_kg" | "reps" | "set_number" | "is_completed">)[];
+};
+
+/**
+ * Kompletter, bereits bewerteter Verlauf einer Übung für die Detailseite
+ * (T6): ein Eintrag pro Workout mit seinen tatsächlich abgeschlossenen Sätzen
+ * (Gewicht + Wdh. gesetzt) – derselbe Filter wie bei personal_records, damit
+ * Verlauf, Chart, Bestsatz, 1RM und Volumen auf der Seite zueinander passen.
+ * Chronologisch aufsteigend, weil sowohl Chart als auch "Bestsatz" am Ende
+ * über die Zeit laufen.
+ */
+export async function getExerciseSetHistory(exerciseId: string): Promise<ExerciseHistoryEntry[]> {
+  const { data, error } = await supabaseAdmin
+    .from("workout_exercises")
+    .select(
+      "workout_id, workout:workouts(id, workout_date, started_at), workout_sets(weight_kg, reps, set_number, is_completed)",
+    )
+    .eq("exercise_id", exerciseId);
+
+  if (error) {
+    throw dbError("Exercise history could not be loaded", error);
+  }
+
+  const rows = (data ?? []) as unknown as ExerciseSetHistoryRow[];
+
+  const entries = rows
+    .filter((row) => row.workout !== null)
+    .map((row) => ({
+      workoutId: row.workout!.id,
+      workoutDate: row.workout!.workout_date,
+      startedAt: row.workout!.started_at,
+      sets: row.workout_sets
+        .filter(
+          (set): set is { weight_kg: number; reps: number; set_number: number; is_completed: boolean } =>
+            set.is_completed && set.weight_kg !== null && set.reps !== null && set.reps > 0,
+        )
+        .map((set) => ({ weight_kg: set.weight_kg, reps: set.reps, set_number: set.set_number })),
+    }))
+    .filter((entry) => entry.sets.length > 0)
+    .sort((left, right) => new Date(left.startedAt).getTime() - new Date(right.startedAt).getTime());
+
+  return entries.map(({ startedAt: _startedAt, ...entry }) => entry);
+}

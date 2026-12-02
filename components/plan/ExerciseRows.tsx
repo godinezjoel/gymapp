@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { ListItem } from "konsta/react";
 import { Plus, X } from "lucide-react";
 import { RecordField } from "@/components/plan/RecordField";
@@ -61,7 +62,12 @@ export function ExerciseRows({
           key={set.setNumber}
           title={
             index === 0 ? (
-              <span className="truncate font-medium">{exercise.exerciseName}</span>
+              // T6: Übungsname verlinkt zur Detailseite (Verlauf, Chart, Bestsatz,
+              // 1RM, Volumen) – stopPropagation ist nicht nötig, die Zeile selbst
+              // trägt keinen eigenen onClick.
+              <Link href={`/exercises/${exercise.exerciseId}`} className="truncate font-medium underline-offset-2 hover:underline">
+                {exercise.exerciseName}
+              </Link>
             ) : (
               <span className="text-sm text-neutral-400">Set {set.setNumber}</span>
             )
